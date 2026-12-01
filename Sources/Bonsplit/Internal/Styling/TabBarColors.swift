@@ -129,6 +129,11 @@ enum TabBarColors {
             ?? effectiveBackgroundColor(for: appearance, fallback: .windowBackgroundColor)
     }
 
+    /// The focused pane's tab bar surface, when the host sets one.
+    static func nsColorFocusedBarBackground(for appearance: BonsplitConfiguration.Appearance) -> NSColor? {
+        appearance.chromeColors.focusedTabBarBackgroundHex.flatMap { NSColor(bonsplitHex: $0) }
+    }
+
     static func nsColorChromeBackground(for appearance: BonsplitConfiguration.Appearance) -> NSColor {
         effectiveBackgroundColor(for: appearance, fallback: .windowBackgroundColor)
     }

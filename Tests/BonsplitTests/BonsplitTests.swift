@@ -2441,41 +2441,14 @@ final class BonsplitTests: XCTestCase {
         XCTAssertEqual(TabBarMetrics.activeIndicatorHeight, 1.5)
     }
 
+    /// Tnux: the darker focused pane is the only focus mark. The selected
+    /// tab draws no accent line, focused or not, and the strip has no line
+    /// along its bottom edge (only the dividers between panes remain).
     @MainActor
-    func testActiveTabIndicatorLeavesTrailingPixelGap() {
-        guard let width = renderedTabBarIndicatorWidth(isFocused: true) else {
-            XCTFail("Expected rendered tab bar indicator width")
-            return
-        }
-
-        XCTAssertEqual(
-            width,
-            TabBarMetrics.tabMinWidth - TabBarMetrics.activeIndicatorTrailingInset,
-            accuracy: 0.5
-        )
-    }
-
-    @MainActor
-    func testSelectedTabLeftSeparatorDoesNotOverlapBottomSeparator() {
-        guard let alphas = renderedSelectedTabLeftSeparatorAlphas() else {
-            XCTFail("Expected rendered selected tab separator alphas")
-            return
-        }
-
-        XCTAssertGreaterThan(alphas.top, 0.3)
-        XCTAssertEqual(alphas.bottom, alphas.top, accuracy: 0.08)
-    }
-
-    @MainActor
-    func testInactiveSelectedTabIndicatorUsesDesaturatedAccent() {
-        guard let focusedSaturation = renderedTabBarIndicatorSaturation(isFocused: true),
-              let unfocusedSaturation = renderedTabBarIndicatorSaturation(isFocused: false) else {
-            XCTFail("Expected rendered tab bar colors")
-            return
-        }
-
-        XCTAssertGreaterThan(focusedSaturation, 0.4)
-        XCTAssertLessThan(unfocusedSaturation, 0.1)
+    func testSelectedTabDrawsNoAccentLine() {
+        XCTAssertEqual(renderedTabBarIndicatorWidth(isFocused: true) ?? 0, 0, accuracy: 0.5)
+        XCTAssertEqual(renderedTabBarIndicatorWidth(isFocused: false) ?? 0, 0, accuracy: 0.5)
+        XCTAssertNil(renderedIndicatorRangeAfterAnimatedSelectionChange(), "no accent line appears after a selection change either")
     }
 
     @MainActor
@@ -2485,20 +2458,6 @@ final class BonsplitTests: XCTestCase {
         XCTAssertNil(
             range,
             "Selected indicator should scroll with its tab and leave the visible lane when the selected tab is manually scrolled out of view."
-        )
-    }
-
-    @MainActor
-    func testActiveTabIndicatorIgnoresAnimatedSelectionTransactions() {
-        guard let range = renderedIndicatorRangeAfterAnimatedSelectionChange() else {
-            XCTFail("Expected rendered selected indicator after selection change")
-            return
-        }
-
-        XCTAssertGreaterThan(
-            range.lowerBound,
-            TabBarMetrics.tabMinWidth - 4,
-            "Selected indicator should jump to the new selected tab instead of animating from the previous tab frame."
         )
     }
 

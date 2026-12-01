@@ -467,17 +467,24 @@ extension BonsplitConfiguration {
             /// When unset, Bonsplit derives separators from the chrome background.
             public var borderHex: String?
 
+            /// Optional hex color (`#RRGGBB` or `#RRGGBBAA`) for the focused pane's tab bar,
+            /// so the host can paint it like the focused pane's content.
+            /// When unset, the focused pane's tab bar uses `tabBarBackgroundHex`.
+            public var focusedTabBarBackgroundHex: String?
+
             public init(
                 backgroundHex: String? = nil,
                 tabBarBackgroundHex: String? = nil,
                 splitButtonBackdropHex: String? = nil,
                 paneBackgroundHex: String? = nil,
-                borderHex: String? = nil
+                borderHex: String? = nil,
+                focusedTabBarBackgroundHex: String? = nil
             ) {
                 self.backgroundHex = backgroundHex
                 self.tabBarBackgroundHex = tabBarBackgroundHex
                 self.splitButtonBackdropHex = splitButtonBackdropHex
                 self.paneBackgroundHex = paneBackgroundHex
+                self.focusedTabBarBackgroundHex = focusedTabBarBackgroundHex
                 self.borderHex = borderHex
             }
         }

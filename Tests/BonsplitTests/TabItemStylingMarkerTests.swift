@@ -68,13 +68,13 @@ final class TabItemStylingMarkerTests: XCTestCase {
         XCTAssertEqual(days("2026-10-15T12:00:00Z", "2026-10-15T11:00:00Z"), 0, "never negative")
     }
 
-    func testFocusAgeFillStepsPerDayAndEmptiesAtThirtyDays() {
+    func testFocusAgeFillStepsPerDayAndEmptiesAtFourteenDays() {
         XCTAssertEqual(TabItemStyling.focusAgeFill(daysCrossed: 0), 1.0, "acted today: full")
-        XCTAssertEqual(TabItemStyling.focusAgeFill(daysCrossed: 1), 0.80, accuracy: 0.01)
-        XCTAssertEqual(TabItemStyling.focusAgeFill(daysCrossed: 6), 0.43, accuracy: 0.01)
-        XCTAssertEqual(TabItemStyling.focusAgeFill(daysCrossed: 13), 0.23, accuracy: 0.01)
-        XCTAssertEqual(TabItemStyling.focusAgeFill(daysCrossed: 20), 0.11, accuracy: 0.01)
-        XCTAssertEqual(TabItemStyling.focusAgeFill(daysCrossed: 30), 0.0, accuracy: 0.0001, "empty at thirty days")
+        XCTAssertEqual(TabItemStyling.focusAgeFill(daysCrossed: 1), 0.74, accuracy: 0.01)
+        XCTAssertEqual(TabItemStyling.focusAgeFill(daysCrossed: 3), 0.49, accuracy: 0.01)
+        XCTAssertEqual(TabItemStyling.focusAgeFill(daysCrossed: 6), 0.28, accuracy: 0.01)
+        XCTAssertEqual(TabItemStyling.focusAgeFill(daysCrossed: 10), 0.11, accuracy: 0.01)
+        XCTAssertEqual(TabItemStyling.focusAgeFill(daysCrossed: 14), 0.0, accuracy: 0.0001, "empty at fourteen days")
         XCTAssertEqual(TabItemStyling.focusAgeFill(daysCrossed: 90), 0.0, "never negative")
     }
 

@@ -732,16 +732,13 @@ struct TabBarChromeSnapshot {
         layout: TabBarLayout,
         isFocused: Bool,
         shouldShowSplitButtons: Bool,
-        fadeColorStyle: Int,
-        focusedPaneAccentColor: NSColor? = nil
+        fadeColorStyle: Int
     ) {
         self.layout = layout
 
         let baseBarColor = TabBarColors.nsColorBarBackground(for: appearance)
-        // The focused pane's whole strip takes its selected tab's identity
-        // color so the active pane reads as one colored block.
-        if isFocused, let focusedPaneAccentColor {
-            self.barColor = focusedPaneAccentColor
+        if isFocused, let focusedBarColor = TabBarColors.nsColorFocusedBarBackground(for: appearance) {
+            self.barColor = focusedBarColor
         } else {
             self.barColor = appearance.usesSharedBackdrop || isFocused
                 ? baseBarColor
@@ -942,12 +939,6 @@ struct TabBarView: View {
     @Bindable var pane: PaneState
     let isFocused: Bool
     var showSplitButtons: Bool = true
-    /// Black foregrounds for the strip's own chrome when the focused pane's
-    /// strip is painted with its identity color (subviews get it via the
-    /// environment; this view reads it directly).
-    private var accentStripForeground: Color? {
-        isFocused && selectedTabAccentColor != nil ? Color.black : nil
-    }
 
     @AppStorage("workspacePresentationMode") private var presentationMode = "standard"
     @AppStorage("debugFadeColorStyle") private var fadeColorStyle = -1
@@ -1026,22 +1017,7 @@ struct TabBarView: View {
             layout: tabBarLayout,
             isFocused: isFocused,
             shouldShowSplitButtons: shouldShowSplitButtons,
-            fadeColorStyle: fadeColorStyle,
-            focusedPaneAccentColor: selectedTabAccentColor
-        )
-    }
-
-    /// The identity color carried by the selected tab's title marker, if any.
-    private var selectedTabAccentColor: NSColor? {
-        guard let selectedTabId = pane.selectedTabId,
-              let tab = pane.tabs.first(where: { $0.id == selectedTabId }),
-              let hex = TabItemStyling.leadingColorHex(tab.title),
-              let value = UInt32(hex, radix: 16) else { return nil }
-        return NSColor(
-            calibratedRed: CGFloat((value >> 16) & 0xFF) / 255,
-            green: CGFloat((value >> 8) & 0xFF) / 255,
-            blue: CGFloat(value & 0xFF) / 255,
-            alpha: 1
+            fadeColorStyle: fadeColorStyle
         )
     }
 
@@ -1255,15 +1231,12 @@ struct TabBarView: View {
         .frame(height: tabBarHeight)
         .coordinateSpace(name: "tabBar")
         .background(tabBarSurface)
-        .environment(\.bonsplitAccentStripForeground, accentStripForeground)
-        .overlay(maskedSelectedTabIndicatorChrome)
         .overlay(alignment: .trailing) {
             splitButtonBackdropChrome
                 .opacity(shouldShowSplitButtons ? 1 : 0)
                 .allowsHitTesting(false)
                 .tabBarButtonAnimationsDisabled()
         }
-        .overlay(maskedTabBarBottomSeparatorChrome)
         .overlay {
             TabBarDragZoneView(
                 hitRegion: .trailingEmptyChrome(
@@ -1832,7 +1805,7 @@ struct TabBarView: View {
             splitActionButtonIcon(button.icon)
                 .frame(height: tabBarLayout.splitActionButtonHeight)
                 .contentShape(Rectangle())
-                .foregroundStyle(accentStripForeground ?? TabBarColors.splitActionIcon(for: appearance, isPressed: false))
+                .foregroundStyle(TabBarColors.splitActionIcon(for: appearance, isPressed: false))
                 .tabBarButtonAnimationsDisabled()
                 .overlay(
                     SplitActionMouseDownOverlay {
@@ -2010,84 +1983,9 @@ struct TabBarView: View {
 
     @ViewBuilder
     private var tabBarSurface: some View {
-        ZStack {
-            if let accent = selectedTabAccentColor, isFocused {
-                // The focused pane's strip is one side-to-side pill in its tab
-                // color: same corner radius as the chips, 1pt inset from the
-                // bar edges, over the normal bar background.
-                TabBarLayerBackedColor(color: TabBarColors.nsColorBarBackground(for: appearance))
-                RoundedRectangle(cornerRadius: 4, style: .continuous)
-                    .fill(Color(nsColor: accent))
-                    .padding(1)
-            } else {
-                TabBarLayerBackedColor(color: chromeSnapshot.barColor)
-            }
-        }
+        TabBarLayerBackedColor(color: chromeSnapshot.barColor)
         .frame(maxWidth: .infinity)
         .frame(height: tabBarHeight)
-    }
-
-    @ViewBuilder
-    private var maskedSelectedTabIndicatorChrome: some View {
-        GeometryReader { geometry in
-            selectedTabIndicator(totalWidth: geometry.size.width)
-                .frame(width: geometry.size.width, height: tabBarHeight, alignment: .topLeading)
-                .mask(combinedMask)
-        }
-        .allowsHitTesting(false)
-    }
-
-    @ViewBuilder
-    private var maskedTabBarBottomSeparatorChrome: some View {
-        GeometryReader { geometry in
-            tabBarBottomSeparator(totalWidth: geometry.size.width)
-        }
-        .allowsHitTesting(false)
-    }
-
-    @ViewBuilder
-    private func selectedTabIndicator(totalWidth: CGFloat) -> some View {
-        if let frame = selectedIndicatorFrame(totalWidth: totalWidth) {
-            Rectangle()
-                .fill(TabBarColors.activeIndicator(saturation: tabBarSaturation))
-                .frame(width: frame.width, height: TabBarMetrics.activeIndicatorHeight)
-                .offset(x: frame.minX)
-                .transaction { transaction in
-                    transaction.animation = nil
-                }
-        }
-    }
-
-    @ViewBuilder
-    private func tabBarBottomSeparator(totalWidth: CGFloat) -> some View {
-        VStack(spacing: 0) {
-            Spacer(minLength: 0)
-            HStack(spacing: 0) {
-                let separator = TabBarColors.separator(for: appearance)
-                let gapRange = tabBarLayout.selectedSeparatorGap(
-                    selectedTabFrame: selectedTabFrameInBar,
-                    totalWidth: totalWidth
-                )
-                let segments = TabBarStyling.separatorSegments(
-                    totalWidth: totalWidth,
-                    gap: gapRange
-                )
-                Rectangle()
-                    .fill(separator)
-                    .frame(width: segments.left, height: 1)
-                Spacer(minLength: 0)
-                Rectangle()
-                    .fill(separator)
-                    .frame(width: segments.right, height: 1)
-            }
-        }
-    }
-
-    private func selectedIndicatorFrame(totalWidth: CGFloat) -> CGRect? {
-        tabBarLayout.selectedIndicatorFrame(
-            selectedTabFrame: selectedTabFrameInBar,
-            totalWidth: totalWidth
-        )
     }
 }
 
@@ -2177,13 +2075,11 @@ private final class SplitActionButtonImageCache {
 private struct SplitActionButtonStyle: ButtonStyle {
     let appearance: BonsplitConfiguration.Appearance
     let layout: TabBarLayout
-    @Environment(\.bonsplitAccentStripForeground) private var accentStripForeground: Color?
-
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .frame(height: layout.splitActionButtonHeight)
             .contentShape(Rectangle())
-            .foregroundStyle(accentStripForeground ?? TabBarColors.splitActionIcon(for: appearance, isPressed: configuration.isPressed))
+            .foregroundStyle(TabBarColors.splitActionIcon(for: appearance, isPressed: configuration.isPressed))
             .opacity(configuration.isPressed ? 0.72 : 1.0)
             .tabBarButtonAnimationsDisabled()
     }

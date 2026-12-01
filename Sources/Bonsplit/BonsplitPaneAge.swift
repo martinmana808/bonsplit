@@ -3,7 +3,7 @@ import Foundation
 /// Public face of the tab chip's age gauge so hosts can draw the same gauge
 /// elsewhere (sidebar rows, menus) with identical semantics: full while no
 /// 05:00 day boundary has passed since the last action, then one step down
-/// per day on a log scale, empty at 30 days.
+/// per day on a log scale, empty at 14 days.
 public enum BonsplitPaneAge {
     public static var dayBoundaryHour: Int { TabItemStyling.focusAgeDayBoundaryHour }
     public static var emptyDays: Int { TabItemStyling.focusAgeEmptyDays }

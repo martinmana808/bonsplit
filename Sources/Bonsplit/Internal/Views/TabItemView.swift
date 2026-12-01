@@ -59,20 +59,6 @@ private enum TabControlShortcutHintDebugSettings {
     }
 }
 
-/// Foreground override for everything drawn on a tab bar strip that is painted
-/// with a pane's identity color (focused pane): icons, close/pin/zoom buttons,
-/// badges and split actions turn black so they read on pastel.
-private struct BonsplitAccentStripForegroundKey: EnvironmentKey {
-    static let defaultValue: Color? = nil
-}
-
-extension EnvironmentValues {
-    var bonsplitAccentStripForeground: Color? {
-        get { self[BonsplitAccentStripForegroundKey.self] }
-        set { self[BonsplitAccentStripForegroundKey.self] = newValue }
-    }
-}
-
 enum TabItemStyling {
     static func iconSaturation(hasRasterIcon: Bool, tabSaturation: Double) -> Double {
         hasRasterIcon ? 1.0 : tabSaturation
@@ -148,7 +134,7 @@ enum TabItemStyling {
     /// at 03:00 drops one step at 05:00, not at midnight.
     static let focusAgeDayBoundaryHour = 5
     /// Days (05:00 boundaries) after which the gauge is empty.
-    static let focusAgeEmptyDays = 30
+    static let focusAgeEmptyDays = 14
 
     /// Number of day boundaries (at `focusAgeDayBoundaryHour`) crossed between
     /// `lastFocusedAt` and `now`: 0 while both fall in the same 05:00-to-05:00
@@ -173,8 +159,8 @@ enum TabItemStyling {
 
     /// Fraction of the chip still painted with the pane color. Full means
     /// "acted on today" (no 05:00 boundary crossed since the last action);
-    /// after that it steps down once per day on a log scale: 1 day 80%,
-    /// 6 days 43%, 13 days 23%, 20 days 11%, and empty at 30 days. Nothing
+    /// after that it steps down once per day on a log scale: 1 day 74%,
+    /// 3 days 49%, 6 days 28%, 10 days 11%, and empty at 14 days. Nothing
     /// changes inside a day.
     static func focusAgeFill(since lastFocusedAt: Date, now: Date, calendar: Calendar = .current) -> Double {
         focusAgeFill(daysCrossed: dayBoundariesCrossed(since: lastFocusedAt, now: now, calendar: calendar))
@@ -241,13 +227,6 @@ struct TabItemView: View {
     /// `isSelected`, which just means "frontmost tab within its own pane" —
     /// every visible pane has one, but only one pane in the window has focus).
     let isFocusedPane: Bool
-    @Environment(\.bonsplitAccentStripForeground) private var accentStripForeground: Color?
-
-    /// Text/icon color on the strip: the accent override when the pane's strip
-    /// is painted with its identity color, otherwise the theme color.
-    private func stripText(_ base: Color) -> Color {
-        accentStripForeground ?? base
-    }
     let showsZoomIndicator: Bool
     let appearance: BonsplitConfiguration.Appearance
     /// When true, the tab drops its fixed maximum width and grows to fill the slack
@@ -287,9 +266,9 @@ struct TabItemView: View {
             // Icon + title block uses the standard spacing, but keep the close affordance tight.
             HStack(spacing: scaledContentSpacing) {
                 let iconSlotSize = scaledIconSize
-                let iconTintColor = accentStripForeground.map { NSColor($0) } ?? (isSelected
+                let iconTintColor = isSelected
                     ? TabBarColors.nsColorActiveText(for: appearance)
-                    : TabBarColors.nsColorInactiveText(for: appearance))
+                    : TabBarColors.nsColorInactiveText(for: appearance)
                 let iconTint = Color(nsColor: iconTintColor)
                 let faviconImage = renderedFaviconImage ?? tab.iconImageData.flatMap { NSImage(data: $0) }
                 // Chip tabs (color marker) carry their identity in the chip;
@@ -354,14 +333,12 @@ struct TabItemView: View {
                     TimelineView(.periodic(from: .now, by: 60)) { timeline in
                         // No stamp means nothing is known: draw it empty, never full.
                         let fill = lastFocusedAt.map { TabItemStyling.focusAgeFill(since: $0, now: timeline.date) } ?? 0.0
-                        // On the focused pane's colored strip the chip color is the
-                        // strip color, so the text past the fill goes black there.
                         TabAgeGaugeChip(
                             title: titleRest,
                             font: titleFont,
                             color: titleDotColor,
                             fill: fill,
-                            textColorPastFill: accentStripForeground ?? titleDotColor
+                            textColorPastFill: titleDotColor
                         )
                         .help(TabItemStyling.focusAgeTooltip(lastFocusedAt: lastFocusedAt, now: timeline.date))
                     }
@@ -378,8 +355,8 @@ struct TabItemView: View {
                             .lineLimit(1)
                             .foregroundStyle(
                                 isSelected
-                                    ? stripText(TabBarColors.activeText(for: appearance))
-                                    : stripText(TabBarColors.inactiveText(for: appearance))
+                                    ? TabBarColors.activeText(for: appearance)
+                                    : TabBarColors.inactiveText(for: appearance)
                             )
                             .saturation(saturation)
                     }
@@ -405,11 +382,11 @@ struct TabItemView: View {
                             .foregroundStyle(
                                 isAudioHovered
                                     ? (isSelected
-                                        ? stripText(TabBarColors.activeText(for: appearance))
-                                        : stripText(TabBarColors.inactiveText(for: appearance)))
+                                        ? TabBarColors.activeText(for: appearance)
+                                        : TabBarColors.inactiveText(for: appearance))
                                     : (isSelected
-                                        ? stripText(TabBarColors.activeText(for: appearance))
-                                        : stripText(TabBarColors.inactiveText(for: appearance)))
+                                        ? TabBarColors.activeText(for: appearance)
+                                        : TabBarColors.inactiveText(for: appearance))
                                         .opacity(0.78)
                             )
                             .frame(width: accessorySlotSize, height: accessorySlotSize)
@@ -442,8 +419,8 @@ struct TabItemView: View {
                             .font(.system(size: accessoryFontSize, weight: .semibold))
                             .foregroundStyle(
                                 isZoomHovered
-                                    ? stripText(TabBarColors.activeText(for: appearance))
-                                    : stripText(TabBarColors.inactiveText(for: appearance))
+                                    ? TabBarColors.activeText(for: appearance)
+                                    : TabBarColors.inactiveText(for: appearance)
                             )
                             .frame(width: accessorySlotSize, height: accessorySlotSize)
                             .background(
@@ -623,8 +600,8 @@ struct TabItemView: View {
                     .fixedSize(horizontal: true, vertical: false)
                     .foregroundStyle(
                         isSelected
-                            ? stripText(TabBarColors.activeText(for: appearance))
-                            : stripText(TabBarColors.inactiveText(for: appearance))
+                            ? TabBarColors.activeText(for: appearance)
+                            : TabBarColors.inactiveText(for: appearance)
                     )
                     .padding(.horizontal, 4)
                     .padding(.vertical, 1)
@@ -759,7 +736,7 @@ struct TabItemView: View {
                 if isSelected || isHovered || isCloseHovered || (!tab.isDirty && !tab.showsNotificationBadge) {
                     Image(systemName: "pin.fill")
                         .font(.system(size: scaledCloseIconSize, weight: .semibold))
-                        .foregroundStyle(stripText(TabBarColors.inactiveText(for: appearance)))
+                        .foregroundStyle(TabBarColors.inactiveText(for: appearance))
                         .frame(width: accessorySlotSize, height: accessorySlotSize)
                         .saturation(saturation)
                 }
@@ -772,8 +749,8 @@ struct TabItemView: View {
                         .font(.system(size: scaledCloseIconSize, weight: .semibold))
                         .foregroundStyle(
                             isCloseHovered
-                                ? stripText(TabBarColors.activeText(for: appearance))
-                                : stripText(TabBarColors.inactiveText(for: appearance))
+                                ? TabBarColors.activeText(for: appearance)
+                                : TabBarColors.inactiveText(for: appearance)
                         )
                         .frame(width: accessorySlotSize, height: accessorySlotSize)
                         .background(
